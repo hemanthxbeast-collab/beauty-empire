@@ -11,6 +11,8 @@ import {
 } from "@/server/email/templates";
 import { bookingAccessToken } from "@/server/services/tokens";
 import { getSalonSettings } from "@/server/services/settings";
+import { sendOwnerTelegram } from "@/server/services/telegram";
+import { appendLead } from "@/server/services/sheets";
 import { APPOINTMENT_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/constants";
 import { formatInTz } from "@/lib/time";
 import { formatINR } from "@/lib/utils";
@@ -25,6 +27,7 @@ const appointmentForEmail = {
   total: true,
   customerName: true,
   customerEmail: true,
+  customerPhone: true,
   customerId: true,
   customer: { select: { userId: true } },
   staff: { select: { userId: true, user: { select: { name: true } } } },
@@ -95,6 +98,33 @@ export async function onBookingCreated(appointmentId: string) {
         link: `/account/appointments/${a.id}`,
       });
     }
+
+    // Instant owner alert on Telegram + lead logged to Google Sheet.
+    // Both no-op when their env vars are unset, and neither throws.
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    await sendOwnerTelegram(
+      `💅 <b>New booking · ${esc(a.reference)}</b>\n` +
+        `👤 ${esc(a.customerName)}\n` +
+        `📞 ${esc(a.customerPhone)}\n` +
+        `🗓️ ${esc(data.when)}\n` +
+        `✨ ${esc(data.services)}\n` +
+        `💇 ${esc(data.staff)}\n` +
+        `💳 ${esc(data.payment)} · ${esc(data.total)}\n` +
+        `🔗 ${manageUrl(a)}`,
+    );
+    await appendLead({
+      timestamp: new Date().toISOString(),
+      reference: a.reference,
+      name: a.customerName,
+      phone: a.customerPhone,
+      email: a.customerEmail,
+      services: data.services,
+      when: data.when,
+      staff: data.staff,
+      total: data.total,
+      status: data.status,
+      payment: data.payment,
+    });
   } catch (err) {
     console.error("[notify] onBookingCreated failed", err);
   }
