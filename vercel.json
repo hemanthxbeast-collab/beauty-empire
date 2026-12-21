@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "prisma migrate deploy && npm run build",
+  "buildCommand": "prisma migrate deploy && prisma generate && if [ \"$SEED_ON_DEPLOY\" = \"1\" ]; then NODE_ENV=development SEED_DEMO_DATA=true npx prisma db seed; fi && npm run build",
   "crons": [{ "path": "/api/cron/reminders", "schedule": "0 3 * * *" }]
 }
