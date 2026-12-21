@@ -25,6 +25,14 @@ export const env = {
     url: process.env.UPSTASH_REDIS_REST_URL,
     token: process.env.UPSTASH_REDIS_REST_TOKEN,
   },
+  telegram: {
+    botToken: process.env.TELEGRAM_BOT_TOKEN,
+    ownerChatId: process.env.TELEGRAM_OWNER_CHAT_ID,
+  },
+  sheets: {
+    webhookUrl: process.env.SHEETS_WEBHOOK_URL,
+    secret: process.env.SHEETS_WEBHOOK_SECRET,
+  },
   cronSecret: process.env.CRON_SECRET,
 };
 
@@ -33,4 +41,6 @@ export const integrations = {
   razorpay: Boolean(env.razorpay.keyId && env.razorpay.keySecret),
   cloudinary: Boolean(env.cloudinary.cloudName && env.cloudinary.apiKey && env.cloudinary.apiSecret),
   upstash: Boolean(env.upstash.url && env.upstash.token),
+  telegram: Boolean(env.telegram.botToken && env.telegram.ownerChatId),
+  sheets: Boolean(env.sheets.webhookUrl),
 };
